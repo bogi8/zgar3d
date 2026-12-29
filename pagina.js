@@ -71,7 +71,7 @@ function scenaSus() {
     cam.aspect = w / h;
     // pe ecran lat personajul stă în dreapta textului, pe telefon sub text
     pam.position.set(ingust ? 3 : 4, ingust ? 10.5 : 8.3, -38);
-    if (ingust) cam.setViewOffset(w, h, 0, -h * 0.17, w, h);
+    if (ingust) cam.setViewOffset(w, h, 0, -h * 0.21, w, h);
     else cam.setViewOffset(w, h, -w * 0.18, -h * 0.05, w, h);
   }
 
@@ -135,7 +135,7 @@ function scenaSus() {
 
 /* ---------- 2. Configuratorul ---------- */
 const CINE = [['zgar', 'Zgâr'], ['mircea', 'Mircea'], ['racheta', 'Racheta'], ['toti', 'Toată gașca']];
-const CULORI = [['orig', 'Originală', null], ['mov', 'Mov', 0xa97be8], ['lava', 'Lavă', 0xff7a3d], ['albastru', 'Albastru', 0x5aa9f0], ['alb', 'Albă, de pictat', 0xf7f5fa]];
+const CULORI = [['orig', 'Originală', null], ['alb', 'Albă, de pictat', 0xf7f5fa]];
 const CM = [[6, '6 cm', 49], [10, '10 cm', 79], [15, '15 cm', 129]]; // prețuri de probă
 const ales = { cine: 'zgar', culoare: 'orig', cm: 10 };
 const hexc = n => '#' + n.toString(16).padStart(6, '0');

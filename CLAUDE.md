@@ -1,7 +1,7 @@
 # zgar3d.ro
 
 Site de prezentare pentru figurine printate 3D cu Zgâr, Mircea și racheta, din jocul „Mircea pe Lună”, după desenele lui David.
-Prototip: tot site-ul e 100% despre Zgâr. Nu adăuga alte produse sau pagini fără să fie cerute.
+Prototip: site-ul are două oferte — figurina după desenul copilului (oferta principală) și personajele din joc (Zgâr, Mircea, racheta). Zgâr rămâne mascota site-ului. Nu adăuga alte produse sau pagini fără să fie cerute.
 
 ## Cum lucrăm
 - Utilizatorul învață. Explică în română, simplu, ce faci și de ce, înainte să modifici.
