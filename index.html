@@ -58,7 +58,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bor
     <div class="say">
       <h1>David l-a desenat. Acum Zgâr este o figurină.</h1>
       <p>Un extraterestru cu un singur ochi a plecat de pe o foaie de hârtie și a ajuns pe Lună. Acum poate ajunge și la tine.</p>
-      <div class="cta"><a class="btn" href="#alege">Creează figurina ta</a><a class="btn b" href="#alege">Vreau un Zgâr</a><a class="btn b" href="#joc">Vezi jocul</a></div>
+      <div class="cta"><a class="btn" href="#alege" id="btn-creeaza">Creează figurina ta</a><a class="btn b" href="#alege" id="btn-zgar">Vreau un Zgâr</a><a class="btn b" href="#joc">Vezi jocul</a></div>
     </div>
     <div class="scrub">
       <label for="viata" id="faze"><span class="on">Desen</span><span>Printare</span><span>Viu</span></label>
@@ -116,7 +116,19 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:19px;paddi
 .opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .opt span{display:flex;align-items:center;gap:9px;min-height:46px;padding:8px 17px;border-radius:99px;background:#eeecf4}
 .opt input:checked+span{background:var(--ink);color:#fff}
+.opt input:disabled+span{opacity:.4;cursor:not-allowed}
 .opt i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px #0003}
+.nota{font-size:14px;opacity:.65;margin-top:6px}.nota:empty{display:none}
+.poza{display:grid;gap:10px;margin-top:-6px}
+.poza input[type=file]{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden}
+.poza-gol{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:90px;padding:14px;border:2px dashed #8f88ab;border-radius:14px;cursor:pointer;font-size:15px}
+.poza-gol:hover{border-color:var(--ink)}
+.poza-prev{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.poza-prev canvas{max-width:90px;max-height:90px;width:auto;height:auto;display:block;border-radius:12px;background:#eeecf4}
+.poza-btn{display:flex;gap:8px;flex-wrap:wrap}
+.btn.mic{min-height:40px;padding:6px 16px;font-size:15px}
+.poza-eroare{color:#c0392b;font-size:14px;font-weight:600}.poza-eroare:empty{display:none}
+.poza-info{font-size:13px;opacity:.65}
 .pret{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;border-top:2px solid var(--ink);padding-top:18px}
 .pret output{font:600 44px/1 Unbounded,system-ui,sans-serif}
 .f{display:grid;gap:12px}.f label{font-weight:600;display:grid;gap:5px}
@@ -130,8 +142,21 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:19px;paddi
     <div class="vit"><canvas id="vitrina" aria-label="Figurina aleasă, în 3D, lângă un creion"></canvas><p>Trage ca să-l rotești. Creionul are 17,5 cm.</p></div>
     <form id="cerere">
       <fieldset><legend>Personajul</legend><div class="opt" id="o-cine"></div></fieldset>
+      <div class="poza" id="poza-zona" hidden>
+        <input type="file" id="poza-fisier" accept="image/jpeg,image/png,image/webp">
+        <label class="poza-gol" id="poza-gol" for="poza-fisier"><span>Încarcă poza desenului (JPG, PNG sau WebP, maxim 10 MB)</span></label>
+        <div class="poza-prev" id="poza-prev" hidden>
+          <div class="poza-thumb" id="poza-thumb"></div>
+          <div class="poza-btn">
+            <button type="button" class="btn b mic" id="poza-schimba">Schimbă poza</button>
+            <button type="button" class="btn b mic" id="poza-sterge">Șterge poza</button>
+          </div>
+        </div>
+        <p class="poza-eroare" id="poza-eroare" role="alert"></p>
+        <p class="poza-info">Poza rămâne doar în browser-ul tău, nu se trimite nicăieri — e un prototip.</p>
+      </div>
       <fieldset><legend>Culoarea</legend><div class="opt" id="o-culoare"></div></fieldset>
-      <fieldset><legend>Înălțimea</legend><div class="opt" id="o-cm"></div></fieldset>
+      <fieldset><legend>Înălțimea</legend><div class="opt" id="o-cm"></div><p class="nota" id="cm-nota"></p></fieldset>
       <div class="pret"><output id="suma"></output><span id="detaliu"></span><small style="flex-basis:100%;font-size:15px">Preț de probă, pentru prototip.</small></div>
       <div class="f">
         <label for="nume">Numele tău<input id="nume" autocomplete="name" required></label>

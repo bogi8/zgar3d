@@ -134,25 +134,38 @@ function scenaSus() {
 }
 
 /* ---------- 2. Configuratorul ---------- */
-const CINE = [['zgar', 'Zgâr'], ['mircea', 'Mircea'], ['racheta', 'Racheta'], ['toti', 'Toată gașca']];
+const CINE = [['custom', 'Creează figurina ta'], ['zgar', 'Zgâr'], ['mircea', 'Mircea'], ['racheta', 'Racheta'], ['toti', 'Toată gașca']];
 const CULORI = [['orig', 'Originală', null], ['alb', 'Albă, de pictat', 0xf7f5fa]];
-const CM = [[6, '6 cm', 49], [10, '10 cm', 79], [15, '15 cm', 129]]; // prețuri de probă
-const ales = { cine: 'zgar', culoare: 'orig', cm: 10 };
+const CM = [[6, '6 cm', 49], [10, '10 cm', 79], [15, '15 cm', 129], [24, '24 cm', null]]; // prețuri de probă
+const FARA_24 = ['zgar', 'toti']; // cine nu poate alege 24 cm — singurul loc de schimbat limita
+const POZA_MAX_MB = 10, POZA_MAX_PX = 1600, POZA_TIPURI = ['image/jpeg', 'image/png', 'image/webp'];
+const ales = { cine: 'zgar', culoare: 'orig', cm: 10, poza: null };
 const hexc = n => '#' + n.toString(16).padStart(6, '0');
 const optiuni = (nume, l, pic) => {
-  $('o-' + nume).innerHTML = l.map(o => `<label><input type="radio" id="${nume}-${o[0]}" name="${nume}" value="${o[0]}"${o[0] === ales[nume] ? ' checked' : ''}><span>${pic ? pic(o) : ''}${o[1]}</span></label>`).join('');
+  $('o-' + nume).innerHTML = l.map(o => `<label><input type="radio" id="${nume}-${o[0]}" name="${nume}" value="${o[0]}"${o[0] === ales[nume] ? ' checked' : ''}${nume === 'cm' && o[0] === 24 && FARA_24.includes(ales.cine) ? ' disabled' : ''}><span>${pic ? pic(o) : ''}${o[1]}</span></label>`).join('');
 };
 optiuni('cine', CINE);
 optiuni('culoare', CULORI, o => `<i style="background:${o[2] === null ? 'linear-gradient(90deg,#8fd94a 50%,#f2f2f2 50%)' : hexc(o[2])}"></i>`);
 optiuni('cm', CM);
 
+function pretLei(cine, cm) {
+  if (cine === 'custom' || cm === 24) return null; // preț la cerere
+  let lei = CM.find(c => c[0] === cm)[2];
+  if (cine === 'toti') lei = Math.round(lei * 2.6 / 10) * 10 - 1;
+  return lei;
+}
+
 let vitrina = null;
 function actualizeaza() {
   const f = $('cerere').elements;
-  ales.cine = f.cine.value; ales.culoare = f.culoare.value; ales.cm = +f.cm.value;
-  let lei = CM.find(c => c[0] === ales.cm)[2];
-  if (ales.cine === 'toti') lei = Math.round(lei * 2.6 / 10) * 10 - 1;
-  $('suma').textContent = lei + ' lei';
+  const cineNou = f.cine.value, cineSchimbat = cineNou !== ales.cine;
+  if (cineSchimbat && FARA_24.includes(cineNou) && +f.cm.value === 24) f.cm.value = 15;
+  ales.cine = cineNou; ales.culoare = f.culoare.value; ales.cm = +f.cm.value;
+  if (cineSchimbat) optiuni('cm', CM);
+  $('cm-nota').textContent = FARA_24.includes(ales.cine) ? 'Zgâr e prea lat pentru 24 cm' : '';
+  $('poza-zona').hidden = ales.cine !== 'custom';
+  const lei = pretLei(ales.cine, ales.cm);
+  $('suma').textContent = lei === null ? 'Preț la cerere' : lei + ' lei';
   $('detaliu').textContent = CINE.find(c => c[0] === ales.cine)[1] + ', ' + ales.cm + ' cm';
   if (vitrina) vitrina();
 }
@@ -162,6 +175,57 @@ $('cerere').addEventListener('submit', e => {
   $('stare').textContent = 'Merge! În prototip cererea nu pleacă nicăieri. Pe zgar3d.ro va ajunge la noi pe email.';
 });
 actualizeaza();
+
+$('btn-creeaza').addEventListener('click', () => {
+  $('cerere').elements.cine.value = 'custom';
+  actualizeaza();
+  $('poza-fisier').click();
+});
+$('btn-zgar').addEventListener('click', () => {
+  $('cerere').elements.cine.value = 'zgar';
+  actualizeaza();
+});
+
+/* ---------- 2b. Poza clientului: doar în browser, redimensionată, cu rotirea corectă ---------- */
+(function pozaUpload() {
+  const fisier = $('poza-fisier'), gol = $('poza-gol'), prev = $('poza-prev'), thumb = $('poza-thumb'), eroare = $('poza-eroare');
+
+  async function proceseaza(file) {
+    eroare.textContent = '';
+    if (!POZA_TIPURI.includes(file.type)) { eroare.textContent = 'Alege o poză JPG, PNG sau WebP.'; return; }
+    if (file.size > POZA_MAX_MB * 1024 * 1024) { eroare.textContent = 'Poza e prea mare, maxim 10 MB.'; return; }
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch (e) {
+      eroare.textContent = 'Nu am putut citi poza, încearcă alta.';
+      return;
+    }
+    const scara = Math.min(1, POZA_MAX_PX / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scara);
+    canvas.height = Math.round(bitmap.height * scara);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    if (ales.poza) ales.poza.tex.dispose();
+    ales.poza = { canvas, w: canvas.width, h: canvas.height, tex: new THREE.CanvasTexture(canvas) };
+    thumb.replaceChildren(canvas);
+    gol.hidden = true; prev.hidden = false;
+    if (vitrina) vitrina();
+  }
+
+  fisier.addEventListener('change', () => { if (fisier.files[0]) proceseaza(fisier.files[0]); });
+  $('poza-schimba').addEventListener('click', () => { fisier.value = ''; fisier.click(); });
+  $('poza-sterge').addEventListener('click', () => {
+    if (ales.poza) ales.poza.tex.dispose();
+    ales.poza = null;
+    fisier.value = '';
+    thumb.replaceChildren();
+    gol.hidden = false; prev.hidden = true;
+    eroare.textContent = '';
+    if (vitrina) vitrina();
+  });
+})();
 
 function scenaVitrina() {
   const cv = $('vitrina'), R = motor(cv, true), S = new THREE.Scene();
@@ -174,6 +238,11 @@ function scenaVitrina() {
   const tine = new THREE.Group();
   S.add(tine);
   Object.values(tot).forEach(o => tine.add(o.group));
+
+  // foaia clientului (sau goală, fără poză), stă în picioare lângă creion
+  const foaie = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), new THREE.MeshLambertMaterial({ color: 0xeceaf2, side: THREE.DoubleSide }));
+  foaie.castShadow = true;
+  tine.add(foaie);
 
   // creion de 17,5 cm; aici 1 unitate = 3 cm
   const creion = new THREE.Group(), L = 17.5 / 3;
@@ -199,8 +268,23 @@ function scenaVitrina() {
       o.group.position.set(toti ? poz[k] * u : 0, 0, toti && k !== 'zgar' ? -0.15 * u : 0);
       recolor(o, CULORI.find(c => c[0] === ales.culoare)[2]);
     }
-    raza = toti ? 1.85 * u : ales.cine === 'zgar' ? 0.86 * u : 0.5 * u;
-    inalt = toti ? 1.42 * u : u;
+    foaie.visible = ales.cine === 'custom';
+    if (foaie.visible) {
+      // mărimea aleasă e latura cea mai lungă a foii; lățimea contează și ea la cameră, pentru poze pe lat
+      const poza = ales.poza, raport = poza ? poza.w / poza.h : 0.75;
+      const latime = raport >= 1 ? u : u * raport, inaltimeF = raport >= 1 ? u / raport : u;
+      foaie.geometry.dispose();
+      foaie.geometry = new THREE.PlaneGeometry(latime, inaltimeF);
+      foaie.material.map = poza ? poza.tex : null;
+      foaie.material.color.set(poza ? 0xffffff : 0xeceaf2);
+      foaie.material.needsUpdate = true;
+      foaie.position.y = inaltimeF / 2;
+      raza = latime / 2;
+      inalt = inaltimeF;
+    } else {
+      raza = toti ? 1.85 * u : ales.cine === 'zgar' ? 0.86 * u : 0.5 * u;
+      inalt = toti ? 1.42 * u : u;
+    }
     const m = Math.max(raza + 0.5, 1.6);
     masa.scale.set(m, 1, m);
     creion.position.z = m + 0.45;
